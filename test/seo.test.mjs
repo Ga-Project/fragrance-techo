@@ -353,6 +353,20 @@ outTest("アイコンはベースパス込みで指す", () => {
   }
 });
 
+outTest("manifest はベースパス込みで指す", () => {
+  const base = process.env.NEXT_PUBLIC_BASE_PATH;
+  assert.ok(existsSync(join(OUT, "manifest.webmanifest")));
+  for (const file of walk(OUT).filter((p) => p.endsWith(".html"))) {
+    const html = readFileSync(file, "utf8");
+    const manifests = tags(html, "link")
+      .filter((t) => t.rel === "manifest")
+      .map((t) => t.href);
+    assert.equal(manifests.length, 1, file);
+    assert.match(manifests[0], /^\/(.*\/)?manifest\.webmanifest$/, file);
+    assert.equal(manifests[0], `${base || ""}/manifest.webmanifest`, file);
+  }
+});
+
 outTest("全ページで、body の最初の script が描画前の配色適用", () => {
   for (const file of walk(OUT).filter((p) => p.endsWith(".html"))) {
     const html = readFileSync(file, "utf8");

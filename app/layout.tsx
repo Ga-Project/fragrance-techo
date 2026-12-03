@@ -11,10 +11,10 @@ export const metadata: Metadata = {
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
   applicationName: "フレグランス手帖",
-  manifest: "manifest.webmanifest",
-  // アイコンの相対パスは basePath が付かず、ページ URL 基準で解決される。
-  // 404 は存在しない任意の URL(例: /<repo>/missing/)で配信されるため、相対のままだと
-  // そこからアイコンを取りに行って落ちる。ベースパス込みの絶対パスで指す。
+  // manifest・アイコンの相対パスは basePath が付かず、ページ URL 基準で解決される。
+  // 下層ページ(例: /<repo>/guide/spray-count/)や、存在しない任意の URL で配信される
+  // 404 では、相対のままだとそこから取りに行って落ちる。ベースパス込みの絶対パスで指す。
+  manifest: withBasePath("manifest.webmanifest"),
   icons: {
     icon: withBasePath("icon.svg"),
     apple: withBasePath("icon.svg"),
