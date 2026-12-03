@@ -27,7 +27,7 @@ import { serializeBackup, parseBackup } from "../lib/backup";
 import { ML_PER_SPRAY, daysUntilEmpty, todaysPick } from "../lib/suggest";
 import { toISODate } from "../lib/format";
 import { withBasePath } from "../lib/basePath";
-import { SPRAY_GUIDE_PATH } from "../lib/site";
+import { SPRAY_GUIDE_HEADLINE_PARTS, SPRAY_GUIDE_PATH } from "../lib/site";
 import { subscribeDayRefresh, subscribeStoredState } from "../lib/lifecycle";
 import { THEME_KEY } from "../lib/theme";
 import { Phrases } from "./Phrases";
@@ -732,15 +732,7 @@ export function HomeApp() {
               文書の読み込みで行われる。 */}
           <nav aria-label="読みもの">
             <a className="textlink" href={withBasePath(SPRAY_GUIDE_PATH)}>
-              <Phrases
-                parts={[
-                  "香水1本は",
-                  "何回使える？ ",
-                  "容量と",
-                  "プッシュ数からの",
-                  "使い切り目安",
-                ]}
-              />
+              <Phrases parts={SPRAY_GUIDE_HEADLINE_PARTS} />
             </a>
           </nav>
         </footer>

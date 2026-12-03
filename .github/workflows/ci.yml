@@ -42,7 +42,7 @@ jobs:
       # npm の advisories/bulk は応答に数分かかることがあり、既定の fetch-timeout(60s)では
       # 到達できずに赤くなる(脆弱性の有無と無関係)。上限と再試行を延ばして待つ。
       # 1回の待ちは最大5分、再試行は2回(間隔は最大3分)。最悪でも約17分で終わり、
-      # job の上限に収まる(再試行を最後まで回せる)。それでも応答が無いときは
-      # job ごとの打ち切りではなく、この step の失敗として止める。
+      # 前の step が通常の所要時間なら job の上限内で再試行を最後まで回せる。
+      # 万一それを超えて待ち続けるときに備え、この step 自体にも上限を付ける。
       - run: pnpm audit --audit-level high --fetch-timeout=300000 --fetch-retries=2 --fetch-retry-maxtimeout=180000
         timeout-minutes: 20

@@ -19,6 +19,7 @@ import { pageMetadata } from "../../../lib/seo";
 import {
   OG_IMAGE,
   SITE_NAME,
+  SPRAY_GUIDE_HEADLINE_PARTS,
   SPRAY_GUIDE_PATH,
   siteUrl,
 } from "../../../lib/site";
@@ -35,15 +36,7 @@ import {
 } from "../../../lib/sprayGuide";
 import { ML_PER_SPRAY } from "../../../lib/suggest";
 
-/** 見出し(文節の区切り)。 */
-const HEADLINE_PARTS = [
-  "香水1本は",
-  "何回使える？ ",
-  "容量と",
-  "プッシュ数からの",
-  "使い切り目安",
-];
-const HEADLINE = HEADLINE_PARTS.join("");
+const HEADLINE = SPRAY_GUIDE_HEADLINE_PARTS.join("");
 const DESCRIPTION = `香水の容量と1回のプッシュ数から、使える回数と使い切りまでの期間を早見表で確認できます。1プッシュ${ML_PER_SPRAY}mlを目安にした計算です。`;
 const PAGE_URL = siteUrl(SPRAY_GUIDE_PATH);
 
@@ -114,7 +107,7 @@ export default function SprayCountGuide() {
         <main id="main" tabIndex={-1}>
           <article className="article">
             <h1 className="article-title">
-              <Phrases parts={HEADLINE_PARTS} />
+              <Phrases parts={SPRAY_GUIDE_HEADLINE_PARTS} />
             </h1>
             <p className="article-lead">
               <Phrases

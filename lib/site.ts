@@ -17,6 +17,15 @@ export const HOME_DESCRIPTION =
 /** 使い切り目安ガイドのパス(公開ルートからの相対)。 */
 export const SPRAY_GUIDE_PATH = "guide/spray-count/";
 
+/** 使い切り目安ガイドの見出し(文節の区切り)。トップからの導線も同じ文言を使う。 */
+export const SPRAY_GUIDE_HEADLINE_PARTS = [
+  "香水1本は",
+  "何回使える？ ",
+  "容量と",
+  "プッシュ数からの",
+  "使い切り目安",
+] as const;
+
 /** sitemap に載せるページ(公開ルートからの相対。"" はトップ)。 */
 export const PAGE_PATHS = ["", SPRAY_GUIDE_PATH] as const;
 
