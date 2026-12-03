@@ -355,6 +355,14 @@ export function HomeApp() {
   const detail = detailId
     ? (list.find((f) => f.id === detailId) ?? null)
     : null;
+  // 開いていたボトルが一覧から消えたら(別タブで手放した・取り込みで置き換わった等)、
+  // 開いている id も捨てる。残すと、あとで同じ id が一覧に戻ったときに、
+  // 利用者が何も押していないのに詳細シートが開く。
+  useEffect(() => {
+    if (detailId !== null && !list.some((f) => f.id === detailId)) {
+      setDetailId(null);
+    }
+  }, [list, detailId]);
 
   function openNew() {
     setEditing({ f: emptyDraft(currentISODate()), isNew: true });
