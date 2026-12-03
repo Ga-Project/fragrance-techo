@@ -42,6 +42,12 @@ jobs:
     name: Build (static export)
     needs: secret-scan # スキャン通過が前提。fail 時は skip され公開されない。
     runs-on: ubuntu-latest
+    env:
+      # プロジェクトページ（owner.github.io/<repo>/）配信のサブパスをアセットに反映する。
+      # 未設定だと next.config.mjs の basePath が空になり、/_next/... をルートへ
+      # 取りに行って公開初回から JS/CSS が全 404 になる。
+      # 成果物検査も同じ値を見るため、job 全体に与える。
+      NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -50,12 +56,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # main への push は PR の検査を通らない経路もあるため、公開の前にも同じ検査を通す。
+      - run: pnpm lint
+      - run: pnpm typecheck
       - run: pnpm build
-        env:
-          # プロジェクトページ（owner.github.io/<repo>/）配信のサブパスをアセットに反映する。
-          # 未設定だと next.config.mjs の basePath が空になり、/_next/... をルートへ
-          # 取りに行って公開初回から JS/CSS が全 404 になる。
-          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      # Actions は CI=true を自動で立てるため、成果物検査は skip されず必ず走る。
+      - run: pnpm test
+      - run: pnpm audit --audit-level high --fetch-timeout=600000 --fetch-retries=5 --fetch-retry-maxtimeout=180000
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
