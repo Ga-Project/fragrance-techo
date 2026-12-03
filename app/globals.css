@@ -171,17 +171,19 @@ body {
 
 .skip-link {
   position: fixed;
-  top: -60px;
+  top: 0;
   left: 12px;
+  /* 自分の高さだけ上へ逃がす。固定の値だと、文字を大きくしたとき下端がのぞく。 */
+  transform: translateY(-100%);
   z-index: 200;
   background: var(--accent-fill);
   color: var(--on-accent);
   padding: 10px 16px;
   border-radius: 0 0 10px 10px;
-  transition: top 0.16s ease;
+  transition: transform 0.16s ease;
 }
 .skip-link:focus {
-  top: 0;
+  transform: none;
 }
 
 /* ---- レイアウト --------------------------------------------------------- */
@@ -1410,8 +1412,9 @@ body {
   text-align: center;
 }
 /* 早見表。文字の大きさは rem だけで決める(利用者の文字拡大を打ち消さない)。
-   5列が文字の大きさに対して収まらない幅では、下のコンテナクエリで行ごとの組みにする。
-   条件の em は .table-box の文字サイズ(= 表と同じ)が基準。 */
+   列が文字の大きさに対して収まらない幅では、下のコンテナクエリで行ごとの組みにする。
+   条件の em は .table-box の文字サイズが基準。文字間隔を利用者が広げても値が
+   重ならない余裕を見込む。 */
 .table-box {
   container-type: inline-size;
   font-size: 0.8rem;
@@ -1425,6 +1428,14 @@ body {
   border-radius: var(--radius);
   background: var(--card);
   font-variant-numeric: tabular-nums;
+}
+/* 列見出しが長い表。条件の em だけを大きくして、より広い幅で組み替える
+   (表の文字は 0.8rem のまま: 1.023 × 0.782 = 0.8)。 */
+.table-box--long {
+  font-size: 1.023rem;
+}
+.table-box--long .guide-table {
+  font-size: 0.782em;
 }
 .guide-table caption {
   text-align: left;
@@ -1444,19 +1455,31 @@ body {
 .guide-table th:last-child {
   padding-right: 6px;
 }
+/* 1列目は文字に合わせた幅(容量の値と余白)。残りを値の列で等分する。 */
 .guide-table th:first-child {
-  width: 18%;
-  padding-left: 8px;
+  width: 4.6em;
+  padding-left: 6px;
   text-align: left;
 }
 .guide-table thead th {
   color: var(--ink-2);
-  font-size: 0.84em; /* 320px で「Nプッシュ」の見出しどうしが詰まらない大きさ */
   font-weight: 700;
   border-bottom: 1px solid var(--line);
 }
 .guide-table tbody tr + tr > * {
   border-top: 1px solid var(--line-2);
+}
+/* 広い幅では表の文字を 0.94rem にする。.table-box--long の条件の em は、全部の表が
+   同じ幅で切り替わるように換算した値(36 × 0.8 ÷ 1.023)。 */
+@container (min-width: 36em) {
+  .table-box:not(.table-box--long) > .guide-table {
+    font-size: 1.175em;
+  }
+}
+@container (min-width: 28.1em) {
+  .table-box--long > .guide-table {
+    font-size: 0.919em;
+  }
 }
 @container (max-width: 21.5em) {
   .guide-table,
@@ -1476,9 +1499,10 @@ body {
   .guide-table caption {
     padding: 10px 10px 8px;
   }
+  /* 値は4つ。2列(2×2)か1列にして、段ごとの列数をそろえる。 */
   .guide-table tbody tr {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     padding: 10px;
     border-top: 1px solid var(--line);
@@ -1505,7 +1529,18 @@ body {
     content: attr(data-label) / ""; /* 列見出しと二重に読み上げない */
     display: block;
     color: var(--ink-2);
-    font-size: 0.85em;
+    font-size: 0.9em;
+  }
+}
+@container (max-width: 11.9em) {
+  .table-box:not(.table-box--long) tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 同じ幅で1列になるように換算(11.9 × 0.8 ÷ 1.023)。 */
+@container (max-width: 9.3em) {
+  .table-box--long tbody tr {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

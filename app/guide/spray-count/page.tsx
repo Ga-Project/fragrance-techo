@@ -3,6 +3,7 @@
 // 本文の数値は lib/sprayGuide.ts(= アプリ本体の予測と同じ定義)から作る。
 // 計算結果を本文へ直接書かないこと。1プッシュの量や丸め方を変えても追随させる。
 
+import { Fragment } from "react";
 import { GuideTable } from "../../../components/GuideTable";
 import { JsonLd } from "../../../components/JsonLd";
 import { Phrases } from "../../../components/Phrases";
@@ -12,6 +13,7 @@ import {
   DAY_LABEL_LIMIT,
   MONTHS_PER_YEAR,
   MONTH_LABEL_LIMIT,
+  humanizeDays,
 } from "../../../lib/format";
 import { pageMetadata } from "../../../lib/seo";
 import {
@@ -26,6 +28,7 @@ import {
   GUIDE_VOLUMES_ML,
   daysPerBottle,
   exampleBottle,
+  guidePeriod,
   periodLabel,
   totalSprays,
   usesPerBottle,
@@ -121,13 +124,17 @@ export default function SprayCountGuide() {
                   "ボトルを",
                   `1回${ex.spraysPerUse}プッシュで`,
                   "使うと、",
-                  <strong key="uses">約{exUses}回。</strong>,
+                  <Fragment key="uses">
+                    <strong>約{exUses}回</strong>。
+                  </Fragment>,
                   `週${ex.usesPerWeek}回の`,
                   "ペースなら、",
                   "使い切りまでは",
                   <strong key="days">約{exDays}日</strong>,
-                  `（約${periodLabel(ex.volumeMl, ex.spraysPerUse, ex.usesPerWeek)}）の`,
-                  "計算です。",
+                  // 期間はアプリの表記を先に出し、下の表の表記を併記する。
+                  `（${humanizeDays(exDays).replace(/^あと/, "")}、`,
+                  "表では",
+                  `${guidePeriod(exDays)}）です。`,
                 ]}
               />
             </p>
@@ -159,6 +166,7 @@ export default function SprayCountGuide() {
                 <Phrases parts={["早見表：", "1本で", "使える回数"]} />
               </h2>
               <GuideTable
+                longHeadings
                 caption={
                   <Phrases
                     parts={[
@@ -201,7 +209,7 @@ export default function SprayCountGuide() {
                 />
               </h2>
               <p>
-                1回のプッシュ数ごとに、週の使用回数と容量から期間を並べています。満量から同じペースで使い続けた場合の計算です。表の年数は使う量からの計算です。その間ずっと香りが変わらないという意味ではありません。
+                1回のプッシュ数ごとに、週の使用回数と容量から期間を並べています。表の年数は、満量から同じペースで使い続けた場合の、使う量からの計算です。その間ずっと香りが変わらないという意味ではありません。
               </p>
               {GUIDE_SPRAYS_PER_USE.map((s) => (
                 <GuideTable

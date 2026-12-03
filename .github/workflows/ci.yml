@@ -19,6 +19,8 @@ jobs:
   verify:
     name: Lint / types / tests / audit
     runs-on: ubuntu-latest
+    # 監査は応答待ちと再試行で長くかかることがある。それを含めた上限。
+    timeout-minutes: 30
     env:
       # 公開と同じ basePath でビルドしないと、成果物検査が本番と違うものを見る。
       NEXT_PUBLIC_BASE_PATH: /fragrance-techo

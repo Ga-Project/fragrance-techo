@@ -23,6 +23,7 @@ jobs:
   secret-scan:
     name: Secret scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1
     steps:
@@ -42,6 +43,8 @@ jobs:
     name: Build (static export)
     needs: secret-scan # スキャン通過が前提。fail 時は skip され公開されない。
     runs-on: ubuntu-latest
+    # 監査は応答待ちと再試行で長くかかることがある。それを含めた上限。
+    timeout-minutes: 30
     env:
       # プロジェクトページ（owner.github.io/<repo>/）配信のサブパスをアセットに反映する。
       # 未設定だと next.config.mjs の basePath が空になり、/_next/... をルートへ
@@ -71,6 +74,7 @@ jobs:
     name: Deploy
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pages: write

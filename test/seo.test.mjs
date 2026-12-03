@@ -7,7 +7,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative, sep } from "node:path";
 
-import { DAY_LABEL_LIMIT, humanizeDays } from "../lib/format.ts";
+import {
+  DAYS_PER_MONTH,
+  DAY_LABEL_LIMIT,
+  MONTHS_PER_YEAR,
+  MONTH_LABEL_LIMIT,
+  humanizeDays,
+} from "../lib/format.ts";
 import { emptyDraft } from "../lib/model.ts";
 import { ML_PER_SPRAY, daysUntilEmpty } from "../lib/suggest.ts";
 import {
@@ -112,6 +118,19 @@ test("本文の例はアプリの新規ボトルの初期値", () => {
     usesPerWeek: draft.usesPerWeek,
   });
 });
+
+// CI では公開と同じサブパスで build と test を行う。値が無い・違うと、サブパス込みの
+// 検査が緩んだまま通ってしまう。
+test(
+  "CI の配信サブパスは公開 URL のパスと一致する",
+  { skip: !process.env.CI && "CI 以外" },
+  () => {
+    assert.equal(
+      process.env.NEXT_PUBLIC_BASE_PATH,
+      new URL(HOME_URL).pathname.replace(/\/$/, ""),
+    );
+  },
+);
 
 /* ---- 静的書き出しの検査 -------------------------------------------------- */
 
@@ -295,21 +314,30 @@ outTest("ガイド本文の数値は計算ロジックの値と一致する", ()
     (v) => `${v}mlは約${totalSprays(v)}プッシュ`,
   ).join("、");
   for (const expected of [
-    `たとえば${ex.volumeMl}mlのボトルを1回${ex.spraysPerUse}プッシュで使うと、約${usesPerBottle(ex.volumeMl, ex.spraysPerUse)}回。週${ex.usesPerWeek}回のペースなら、使い切りまでは約${days}日（約${guidePeriod(days)}）の計算です。`,
+    `たとえば${ex.volumeMl}mlのボトルを1回${ex.spraysPerUse}プッシュで使うと、約${usesPerBottle(ex.volumeMl, ex.spraysPerUse)}回。週${ex.usesPerWeek}回のペースなら、使い切りまでは約${days}日（${humanizeDays(days).replace(/^あと/, "")}、表では${guidePeriod(days)}）です。`,
     `使える回数 = 容量(ml) ÷ (${ML_PER_SPRAY}ml × 1回のプッシュ数)`,
     `総プッシュ数の目安：${notes}。`,
     `このページの${ML_PER_SPRAY}mlは`,
-    `表の期間は、${DAY_LABEL_LIMIT}日未満は日数で表します。${DAY_LABEL_LIMIT}日以上は`,
   ]) {
     assert.ok(body.includes(expected), expected);
   }
+  const rounding =
+    /<section aria-labelledby="rounding"[\s\S]*?<\/section>/.exec(html)[0];
+  assert.deepEqual(
+    [...rounding.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => text(m[1])),
+    [
+      "総プッシュ数と使える回数は、小数点以下を切り捨てます（1回分に満たない残りは数えません）。",
+      `日数は「容量 ÷ 1日あたりの平均使用量（週の使用回数 × プッシュ数 × ${ML_PER_SPRAY}ml ÷ 7日）」を四捨五入します。回数の切り捨て前の全量で計算するため、回数から数え直した日数とは少しずれることがあります。`,
+      `表の期間は、${DAY_LABEL_LIMIT}日未満は日数で表します。${DAY_LABEL_LIMIT}日以上は${DAYS_PER_MONTH}日を1か月として四捨五入し、${MONTHS_PER_YEAR}か月以上は月数を${MONTHS_PER_YEAR}で割って年にし、小数第1位まで四捨五入します。アプリの画面は${MONTH_LABEL_LIMIT}か月未満を月で表すため、書き方が違うことがあります。`,
+    ],
+  );
   const description = `香水の容量と1回のプッシュ数から、使える回数と使い切りまでの期間を早見表で確認できます。1プッシュ${ML_PER_SPRAY}mlを目安にした計算です。`;
   assert.deepEqual(meta(html, "description"), [description]);
   assert.deepEqual(meta(html, "og:description"), [description]);
   assert.equal(jsonLd(html)[0].description, description);
 });
 
-outTest("アイコンはベースパス込みで指し、全ページが描画前の配色適用を持つ", () => {
+outTest("アイコンはベースパス込みで指す", () => {
   const base = process.env.NEXT_PUBLIC_BASE_PATH;
   assert.ok(existsSync(join(OUT, "icon.svg")));
   for (const file of walk(OUT).filter((p) => p.endsWith(".html"))) {
@@ -322,6 +350,51 @@ outTest("アイコンはベースパス込みで指し、全ページが描画�
       assert.match(href, /^\/(.*\/)?icon\.svg$/, file);
       if (base) assert.equal(href, `${base}/icon.svg`, file);
     }
-    assert.ok(html.includes(THEME_INIT), file);
   }
+});
+
+outTest("全ページで、body の最初の script が描画前の配色適用", () => {
+  for (const file of walk(OUT).filter((p) => p.endsWith(".html"))) {
+    const html = readFileSync(file, "utf8");
+    const body = html.slice(html.search(/<body[\s>]/));
+    const first = /<script([^>]*)>([\s\S]*?)<\/script>/.exec(body);
+    assert.ok(first, file);
+    assert.equal(first[1], "", file); // async や src が付くと描画前に走らない
+    assert.ok(first[2].startsWith(THEME_INIT), file);
+  }
+});
+
+outTest("ガイドの早見表の見出し・caption・data-label", () => {
+  const tables = [
+    ...pageHtml(SPRAY_GUIDE_PATH).matchAll(/<table[\s\S]*?<\/table>/g),
+  ].map(([t]) => ({
+    caption: text(/<caption[^>]*>([\s\S]*?)<\/caption>/.exec(t)[1]),
+    head: [
+      .../<thead[^>]*>([\s\S]*?)<\/thead>/
+        .exec(t)[1]
+        .matchAll(/<th\s[^>]*>([\s\S]*?)<\/th>/g),
+    ].map((m) => text(m[1])),
+    labels: [...t.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)]
+      .map((r) =>
+        [...r[1].matchAll(/<td[^>]*\sdata-label="([^"]*)"/g)].map((m) => m[1]),
+      )
+      .filter((labels) => labels.length > 0),
+  }));
+  const expected = (caption, columns) => ({
+    caption,
+    head: ["容量", ...columns],
+    labels: GUIDE_VOLUMES_ML.map(() => columns),
+  });
+  assert.deepEqual(tables, [
+    expected(
+      "1本で使える回数（満量から。列は1回のプッシュ数）",
+      GUIDE_SPRAYS_PER_USE.map((s) => `${s}プッシュ`),
+    ),
+    ...GUIDE_SPRAYS_PER_USE.map((s) =>
+      expected(
+        `1回${s}プッシュの場合（期間はおよそ）`,
+        GUIDE_USES_PER_WEEK.map((w) => `週${w}回`),
+      ),
+    ),
+  ]);
 });

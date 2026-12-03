@@ -9,14 +9,17 @@ export function GuideTable({
   rowTitle,
   columns,
   rows,
+  longHeadings = false,
 }: {
   caption: ReactNode;
   rowTitle: string;
   columns: readonly string[];
   rows: readonly { head: string; cells: readonly string[] }[];
+  /** 列見出しが長い表。より広い幅で行ごとの組みに変える。 */
+  longHeadings?: boolean;
 }) {
   return (
-    <div className="table-box">
+    <div className={longHeadings ? "table-box table-box--long" : "table-box"}>
       <table className="guide-table" role="table">
         <caption>{caption}</caption>
         <thead role="rowgroup">

@@ -268,6 +268,8 @@ export function HomeApp() {
           }
           listRef.current = next.list;
           setList(next.list);
+          // 読めるようになったら、読めなかったという案内は取り下げる(他の通知は残す)。
+          setNotice((n) => (n?.text === UNREADABLE_ON_RELOAD ? null : n));
         },
         reloadTheme: () => {
           const choice = readStoredTheme();
