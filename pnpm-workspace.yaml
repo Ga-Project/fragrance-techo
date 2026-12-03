@@ -1,4 +1,4 @@
-# handmade-tax — pnpm 設定。
+# fragrance-techo — pnpm 設定。
 #
 # strictDepBuilds:
 #   pnpm 11 は未ビルドの依存(sharp / unrs-resolver 等ネイティブ binding)を
@@ -17,38 +17,16 @@ strictDepBuilds: false
 #   出荷物(out/)の攻撃面に到達しないものだけ。各エントリに根拠と再評価条件を付す。
 auditConfig:
   ignoreGhsas:
-    # --- dev ツール専用(eslint 系 transitive・lint 実行時のみ・出荷物に非含有) ---
-    # brace-expansion: グロブ展開による DoS。攻撃者制御でない自作パターンにのみ作用する。
-    - GHSA-3jxr-9vmj-r5cp
-    - GHSA-mh99-v99m-4gvg
-    - GHSA-rgw5-rvv9-x895
-    # js-yaml: YAML の連鎖参照による二次 CPU。eslint 設定のパース時のみ動く。
-    - GHSA-52cp-r559-cp3m
-    - GHSA-5p4m-2wfm-xmqj
-    # js-yaml: 空の merge source で maxTotalMergeKeys が CPU を制限しない DoS。
-    #   同上(eslint 設定パース時のみ・出荷物に非含有)。patched >=4.3.2。
-    - GHSA-2883-xcg3-v3hh
-    #
     # --- ビルド時のみ(next > postcss の CSS 処理・出荷 out/ に非含有) ---
-    # 処理対象の CSS は本リポジトリ自作(攻撃者非制御)。両 advisory とも「攻撃者制御の
-    # CSS / source-map をビルド時に処理させる」ことが前提のため、到達経路が無い。
+    # next は postcss を 8.4.31 に完全固定しており、next 15.5 系の中では上げられない。
+    # 処理対象の CSS は本リポジトリ自作の app/globals.css だけ(攻撃者非制御)で、
+    # sourceMappingURL を含まず、外部 CSS の import も独自の postcss 設定も無い。
+    # 両 advisory とも「攻撃者制御の CSS / source map をビルド時に処理させる」ことが
+    # 前提のため、到達経路が無い。入力がこの範囲に収まることは test/seo.test.mjs が検査する。
     # ⚠️再評価: 外部由来(ユーザー投稿・第三者テーマ)の CSS をビルド時に取り込み始めたら
-    #          即撤去して postcss を更新すること。
+    #          即撤去して postcss を更新すること。next が postcss の固定を上げたときも撤去する。
     - GHSA-6g55-p6wh-862q
     - GHSA-r28c-9q8g-f849
-    # nanoid: 非整数 size を渡した custom generator が無限ループしうる。経路は
-    #   next > postcss > nanoid のみで、postcss は既定ジェネレータを内部利用するだけ。
-    #   本製品のコードから nanoid を直接呼ばないため到達経路が無い。
-    #   ⚠️再評価: アプリコードで nanoid を直接使い始めたら即撤去して更新すること。
-    - GHSA-2v37-7h3g-55p8
-    #
-    # --- 未使用の画像プロセッサ(next > sharp・実行時未呼出) ---
-    # next/image の最適化を images.unoptimized で無効化しており sharp を実行時に呼ばない。
-    # かつ静的書き出しのため出荷物に sharp を含まない。
-    # ⚠️再評価: images.unoptimized を外す / 画像最適化サーバを立てたら即撤去して更新すること。
-    - GHSA-f88m-g3jw-g9cj
-    # sharp: 同梱 libheif の脆弱性(HEIF 画像デコード)。同上(実行時未呼出・出荷物に非含有)。
-    - GHSA-rgj7-g3m4-5g8c
 
 # allowBuilds:
 #   strictDepBuilds:false により依存のビルドは実行しない。ここは pnpm install が未解決の
