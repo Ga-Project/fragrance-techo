@@ -10,23 +10,19 @@
 #         書いても ERR_PNPM_IGNORED_BUILDS は解消しない(検証済み)。strictDepBuilds:false のみ有効。
 strictDepBuilds: false
 
-# auditConfig:
-#   CI の `pnpm audit --audit-level high` は high/critical で落ちる。
-#   ここに載せた GHSA だけが exit 0 に寄与し、新規の high/critical は落ちる。
-#   載せてよいのは「dev ツール専用 / ビルド時のみ / 実行時未呼出」で、静的書き出しの
-#   出荷物(out/)の攻撃面に到達しないものだけ。各エントリに根拠と再評価条件を付す。
-auditConfig:
-  ignoreGhsas:
-    # --- ビルド時のみ(next > postcss の CSS 処理・出荷 out/ に非含有) ---
-    # next は postcss を 8.4.31 に完全固定しており、next 15.5 系の中では上げられない。
-    # 処理対象の CSS は本リポジトリ自作の app/globals.css だけ(攻撃者非制御)で、
-    # sourceMappingURL を含まず、外部 CSS の import も独自の postcss 設定も無い。
-    # 両 advisory とも「攻撃者制御の CSS / source map をビルド時に処理させる」ことが
-    # 前提のため、到達経路が無い。入力がこの範囲に収まることは test/seo.test.mjs が検査する。
-    # ⚠️再評価: 外部由来(ユーザー投稿・第三者テーマ)の CSS をビルド時に取り込み始めたら
-    #          即撤去して postcss を更新すること。next が postcss の固定を上げたときも撤去する。
-    - GHSA-6g55-p6wh-862q
-    - GHSA-r28c-9q8g-f849
+# overrides:
+#   next は postcss を 8.4.31 に完全固定しており、この版には high の advisory がある
+#   (GHSA-6g55-p6wh-862q / GHSA-r28c-9q8g-f849)。next 配下の postcss だけを修正版へ上げる。
+#   外す条件: 利用する next 自身の依存が postcss 8.5.23 以上になったら外す
+#   (確認: pnpm view next@<版> dependencies.postcss)。外したあと build / test / audit を通す。
+overrides:
+  "next>postcss": "^8.5.23"
+
+# 監査の除外について:
+#   CI の `pnpm audit --audit-level high` は high/critical で落ちる。いまは除外なし。
+#   除外(auditConfig.ignoreGhsas)を足してよいのは、更新も override もできず、
+#   「dev ツール専用 / ビルド時のみ / 実行時未呼出」で出荷物(out/)の攻撃面に
+#   到達しないと確かめたものだけ。各エントリに根拠と再評価条件を付す。
 
 # allowBuilds:
 #   strictDepBuilds:false により依存のビルドは実行しない。ここは pnpm install が未解決の
