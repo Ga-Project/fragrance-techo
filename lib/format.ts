@@ -91,14 +91,23 @@ export function clampPct(pct: number): number {
   return Math.max(0, Math.min(100, pct));
 }
 
+/** この日数未満は、日数のまま表す。 */
+export const DAY_LABEL_LIMIT = 45;
+/** 月で表すときの 1か月の日数。 */
+export const DAYS_PER_MONTH = 30;
+/** この月数以上は、年で表す。 */
+export const MONTH_LABEL_LIMIT = 24;
+/** 年で表すときの 1年の月数。 */
+export const MONTHS_PER_YEAR = 12;
+
 /** 日数を「あとN日 / 約Nか月」の粗い表現に。 */
 export function humanizeDays(days: number | null): string {
   if (days === null || !Number.isFinite(days)) return "—";
   if (days <= 0) return "まもなく";
-  if (days < 45) return `あと約${days}日`;
-  const months = Math.round(days / 30);
-  if (months < 24) return `約${months}か月`;
-  return `約${Math.round(months / 12)}年`;
+  if (days < DAY_LABEL_LIMIT) return `あと約${days}日`;
+  const months = Math.round(days / DAYS_PER_MONTH);
+  if (months < MONTH_LABEL_LIMIT) return `約${months}か月`;
+  return `約${Math.round(months / MONTHS_PER_YEAR)}年`;
 }
 
 /** 円表記。 */

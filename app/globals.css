@@ -1293,6 +1293,158 @@ body {
   line-height: 1.7;
 }
 
+/* ---- 文中・フッタのリンク ----------------------------------------------- */
+.textlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- 読みもの ----------------------------------------------------------- */
+.guide {
+  max-width: 760px;
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 14px 0;
+}
+.brand-link {
+  min-height: 44px;
+  text-decoration: none;
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  color: var(--ink-2);
+  font-size: 0.86rem;
+}
+.crumbs li + li::before {
+  content: "/";
+  margin: 0 10px;
+}
+/* 本文へスキップの移動先。枠で本文全体を囲まない。 */
+.guide main:focus {
+  outline: none;
+}
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  padding-top: 18px;
+}
+.article section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.article-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 5.4vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.35;
+  word-break: auto-phrase;
+}
+.article h2 {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.45;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  word-break: auto-phrase;
+}
+.article-lead {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+}
+.article-lead strong {
+  color: var(--accent-strong);
+  font-size: 1.15em;
+  font-variant-numeric: tabular-nums;
+}
+.article ul {
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.formula {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-weight: 700;
+  text-align: center;
+}
+/* 5列を 320px にも収める。横スクロールにせず、列幅を固定して文字と余白を詰める。
+   値(「約23か月」「1000回」)は途中で割らない。見出しは <wbr> の位置でだけ折り返す。 */
+.guide-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: clamp(0.72rem, 3.4vw, 0.94rem);
+  font-variant-numeric: tabular-nums;
+}
+.guide-table caption {
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 0 0 8px;
+}
+.guide-table th,
+.guide-table td {
+  padding: 10px 2px;
+  text-align: right;
+  vertical-align: middle;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.guide-table td:last-child,
+.guide-table th:last-child {
+  padding-right: 6px;
+}
+.guide-table th:first-child {
+  width: 18%;
+  padding-left: 8px;
+  text-align: left;
+}
+.guide-table thead th {
+  color: var(--ink-2);
+  font-weight: 700;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  word-break: keep-all;
+}
+.guide-table tbody tr + tr > * {
+  border-top: 1px solid var(--line-2);
+}
+.table-note {
+  color: var(--ink-2);
+  font-size: 0.86rem;
+}
+.guide-cta .btn {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
 /* ---- はみ出し防止 ------------------------------------------------------- */
 /* 利用者が入れた文字列(香水名・ブランド・メモ)は、区切りの無い長い綴りが来る。
    そのままでは1語が折り返せず、狭い端末で横スクロールが生まれる。 */
