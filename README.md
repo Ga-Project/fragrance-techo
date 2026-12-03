@@ -45,7 +45,7 @@ pnpm typecheck
 export NEXT_PUBLIC_BASE_PATH=/fragrance-techo        # 公開と同じサブパス(build と test で同じ値)
 pnpm build                                           # out/ に静的書き出し
 pnpm test                  # ロジックのテストと、out/ の検査(out/ が無ければ検査は skip)
-pnpm audit --audit-level high --fetch-timeout=600000
+pnpm audit --audit-level high --fetch-timeout=300000 --fetch-retries=2 --fetch-retry-maxtimeout=180000
 ```
 
 | 変えるもの | 場所 |
