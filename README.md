@@ -24,14 +24,14 @@
 
 ## 読みもの
 
-- [香水1本は何回使える？ 容量とプッシュ数からの使い切り目安](https://ga-project.github.io/fragrance-techo/guide/spray-count/) — 容量と1回のプッシュ数ごとの回数、週の使用回数ごとの期間の早見表です。トップ画面の下部からも開けます。
+- [香水1本は何回使える？ 容量とプッシュ数からの使い切り目安](https://ga-project.github.io/fragrance-techo/guide/spray-count/) — 容量と1回のプッシュ数ごとの回数、週の使用回数ごとの期間の早見表です。トップ画面の下部と、記録が無いときの案内から開けます。
 
 ## 制限事項
 
 - 記録はこの端末のブラウザ内にのみ保存されます。別の端末とは自動同期しません（バックアップの書き出し/読み込みで移せます）。
 - ブラウザのデータを消去すると記録も消えます。写真はバックアップJSONには含まれません。
 - 使い切り予測は入力した使用頻度や履歴にもとづく目安で、実際の使用量とは差が出ます。1プッシュの量は製品や噴霧器で違いますが、予測では一律の目安値を使います。
-- サイト改善のため、匿名・cookieless のページ閲覧数のみ計測しています（香水の記録そのものは送信しません）。
+- サイト改善のため、Cookieを使わない匿名のページ閲覧数のみ計測しています（香水の記録そのものは送信しません）。
 
 ## 開発
 
@@ -42,7 +42,8 @@ Next.js（App Router）。`out/` への static export で GitHub Pages に配信
 pnpm dev                   # http://localhost:3000
 pnpm lint
 pnpm typecheck
-NEXT_PUBLIC_BASE_PATH=/fragrance-techo pnpm build   # out/ に静的書き出し(公開と同じサブパス)
+export NEXT_PUBLIC_BASE_PATH=/fragrance-techo        # 公開と同じサブパス(build と test で同じ値)
+pnpm build                                           # out/ に静的書き出し
 pnpm test                  # ロジックのテストと、out/ の検査(out/ が無ければ検査は skip)
 pnpm audit --audit-level high --fetch-timeout=600000
 ```

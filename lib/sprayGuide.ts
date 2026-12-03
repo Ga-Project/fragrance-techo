@@ -3,7 +3,7 @@
 // 読みものページに載る数値はすべてここで作る。1プッシュの量と使い切りまでの日数は
 // アプリ本体の予測(lib/suggest.ts)と同じ定義・同じ計算を使う。
 
-import { humanizeDays } from "./format.ts";
+import { DAYS_PER_MONTH, DAY_LABEL_LIMIT, MONTHS_PER_YEAR } from "./format.ts";
 import { emptyDraft } from "./model.ts";
 import { ML_PER_SPRAY, daysUntilEmpty } from "./suggest.ts";
 
@@ -50,15 +50,29 @@ export function daysPerBottle(
   );
 }
 
-/** 早見表の期間表示。アプリの表記から、表では冗長な「あと」を外したもの。 */
+/**
+ * 日数の、読みもの向けの表記。列どうしを比べやすいように、1年以上は年(小数第1位)で
+ * そろえる。「およそ」であることは表の見出しで示すので「約」は付けない。
+ * 日数の区切り(DAY_LABEL_LIMIT)と1か月の日数はアプリの表記と同じ。
+ */
+export function guidePeriod(days: number | null): string {
+  if (days === null || !Number.isFinite(days)) return "—";
+  if (days <= 0) return "まもなく";
+  if (days < DAY_LABEL_LIMIT) return `${days}日`;
+  const months = Math.round(days / DAYS_PER_MONTH);
+  if (months < MONTHS_PER_YEAR) return `${months}か月`;
+  // 先に10倍してから割る(月数÷12を直接丸めると、2進小数の誤差が丸めに出る)。
+  const tenths = Math.round((months * 10) / MONTHS_PER_YEAR);
+  return `${(tenths / 10).toFixed(1)}年`;
+}
+
+/** 満量のボトルを使い切るまでの期間の表記。 */
 export function periodLabel(
   volumeMl: number,
   spraysPerUse: number,
   usesPerWeek: number,
 ): string {
-  return humanizeDays(
-    daysPerBottle(volumeMl, spraysPerUse, usesPerWeek),
-  ).replace(/^あと/, "");
+  return guidePeriod(daysPerBottle(volumeMl, spraysPerUse, usesPerWeek));
 }
 
 /** アプリで新しいボトルを迎えるときの初期値。本文の例に使う。 */

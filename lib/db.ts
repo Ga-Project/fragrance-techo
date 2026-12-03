@@ -223,6 +223,19 @@ export function loadFragrances(now: string): Fragrance[] {
 }
 
 /**
+ * 開いたままの画面で一覧を読み直すときの結果。
+ * 読めないときは差し替えない。空に丸めると、画面に出ている記録が
+ * 「全部消えた」ように見える。未保存(サイトデータの消去を含む)は空に差し替える。
+ */
+export function reloadCollection(
+  now: string,
+): { replace: true; list: Fragrance[] } | { replace: false } {
+  const res = readStoredCollection(now);
+  if (res.status === "unreadable") return { replace: false };
+  return { replace: true, list: res.status === "ok" ? res.list : [] };
+}
+
+/**
  * ボトル一覧を保存し、実際に永続化できたかを返す。
  *
  * localStorage は容量超過・プライベートモード・サイトデータのブロックで setItem が

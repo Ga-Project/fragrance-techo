@@ -14,6 +14,7 @@ import { FAMILIES } from "../lib/families";
 import {
   STORAGE_KEY,
   loadFragrances,
+  reloadCollection,
   sweepOrphanPhotos,
   updateFragrances,
 } from "../lib/db";
@@ -27,6 +28,9 @@ import { ML_PER_SPRAY, daysUntilEmpty, todaysPick } from "../lib/suggest";
 import { toISODate } from "../lib/format";
 import { withBasePath } from "../lib/basePath";
 import { SPRAY_GUIDE_PATH } from "../lib/site";
+import { subscribeDayRefresh, subscribeStoredState } from "../lib/lifecycle";
+import { THEME_KEY } from "../lib/theme";
+import { Phrases } from "./Phrases";
 import { Icon, SpectrumRibbon } from "./visuals";
 import { VialCard } from "./VialCard";
 import { TodaysPick } from "./TodaysPick";
@@ -41,7 +45,6 @@ type ThemeChoice = ThemeMode | null;
 /** 「つけた」の書き込み結果。書けなかったときは理由まで伝える。 */
 type WearOutcome = "written" | "gone" | "empty";
 
-const THEME_KEY = "fragrance-techo:theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 // 「適用」と「保存」を分ける。OS の配色から導いただけの初期値まで保存すると、
@@ -72,14 +75,14 @@ function rememberTheme(mode: ThemeMode) {
 // サイトデータがブロックされている環境では getItem すら SecurityError を投げる。
 // ここは初期化 effect の途中で走るため、素通しすると ready にたどり着けず画面が
 // 「ひらいています…」のまま固まる。読めないときは「選んでいない」扱いにする。
-function readThemeChoice(): ThemeChoice {
+// 戻り値の undefined は「読めない」(選んでいない null とは区別する)。
+function readStoredTheme(): ThemeChoice | undefined {
   try {
     const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved === "light" || saved === "dark") return saved;
+    return saved === "light" || saved === "dark" ? saved : null;
   } catch {
-    /* 保存済みの選択は読めない。OS の設定に従う。 */
+    return undefined;
   }
-  return null;
 }
 
 /** OS が指定している配色。分からなければライト。 */
@@ -107,6 +110,9 @@ const SAVE_FAILED =
 // 「空き容量をご確認ください」と案内しても直しようがないので、何が起きたのかを伝える。
 const UNREADABLE_ON_SAVE =
   "この端末に保存されている記録を読み取れませんでした。上書きすると元の記録が失われるため、この変更は保存していません。ブラウザのサイトデータ設定をご確認のうえ、ページを開き直してからお試しください。";
+
+const UNREADABLE_ON_RELOAD =
+  "この端末に保存されている記録を読み取れませんでした。画面は読み直す前の内容のままです。ブラウザのサイトデータ設定をご確認のうえ、ページを開き直してください。";
 
 /** 「いま」の日付(ローカル)。記録の書き込み時は必ずこれを読み直す。 */
 function currentISODate(): string {
@@ -139,19 +145,11 @@ function useToday(): string {
       scheduleMidnight();
     }
 
-    function onVisible() {
-      if (document.visibilityState === "visible") sync();
-    }
-
     sync();
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", sync);
-    window.addEventListener("pageshow", sync);
+    const unsubscribe = subscribeDayRefresh(window, document, sync);
     return () => {
       window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", sync);
-      window.removeEventListener("pageshow", sync);
+      unsubscribe();
     };
   }, []);
   return today;
@@ -200,7 +198,7 @@ export function HomeApp() {
     const loaded = loadFragrances(currentISODate());
     listRef.current = loaded;
     setList(loaded);
-    const choice = readThemeChoice();
+    const choice = readStoredTheme() ?? null; // 読めなければ OS の設定に従う
     setThemeChoice(choice);
     setSystemMode(systemTheme());
     // 選択があれば適用し、無ければ属性を外して OS の設定に委ねる(保存もしない)。
@@ -212,43 +210,6 @@ export function HomeApp() {
     // 編集中の別タブが確保している写真と、一覧が読めないときは対象外
     // (詳細は lib/db.ts の sweepOrphanPhotos)。
     void sweepOrphanPhotos();
-  }, []);
-
-  // localStorage は同じ端末の全タブで共有される。別タブの書き換えに追随しないと、
-  // こちらの画面は古い一覧を映したままになり、そこからの操作(手放す・編集)が
-  // 「別タブの追加が消えた」ように見える。書き込み自体は保存直前に読み直すので
-  // 失われないが、見えている一覧も実体に合わせる。
-  //
-  // 読みものページへ移ってから「戻る」で復元された画面(bfcache)も同じ。止まっていた
-  // 間の storage イベントは届かないため、復元のたびに両方を読み直す。
-  useEffect(() => {
-    function reloadList() {
-      const fresh = loadFragrances(currentISODate());
-      listRef.current = fresh;
-      setList(fresh);
-    }
-    function reloadTheme() {
-      const choice = readThemeChoice();
-      setThemeChoice(choice);
-      applyTheme(choice);
-    }
-    function onStorage(e: StorageEvent) {
-      if (e.storageArea && e.storageArea !== window.localStorage) return;
-      // key === null はサイトデータの一括消去(clear)。両方を読み直す。
-      if (e.key === null || e.key === STORAGE_KEY) reloadList();
-      if (e.key === null || e.key === THEME_KEY) reloadTheme();
-    }
-    function onPageShow(e: PageTransitionEvent) {
-      if (!e.persisted) return;
-      reloadList();
-      reloadTheme();
-    }
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("pageshow", onPageShow);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("pageshow", onPageShow);
-    };
   }, []);
 
   // OS の配色は、この画面を開いたままでも切り替わる(PWA として入れた場合は特に、
@@ -284,6 +245,38 @@ export function HomeApp() {
   const warn = useCallback(
     (text: string) => setNotice({ text, tone: "error" as const }),
     [],
+  );
+
+  // localStorage は同じ端末の全タブで共有される。別タブの書き換えに追随しないと、
+  // こちらの画面は古い一覧を映したままになり、そこからの操作(手放す・編集)が
+  // 「別タブの追加が消えた」ように見える。書き込み自体は保存直前に読み直すので
+  // 失われないが、見えている一覧も実体に合わせる。
+  //
+  // 読みものページへ移ってから「戻る」で復元された画面(bfcache)も同じ。止まっていた
+  // 間の storage イベントは届くとは限らないため、復元のたびに両方を読み直す。
+  useEffect(
+    () =>
+      subscribeStoredState(window, {
+        listKey: STORAGE_KEY,
+        themeKey: THEME_KEY,
+        isOwnArea: (area) => area === window.localStorage,
+        reloadList: () => {
+          const next = reloadCollection(currentISODate());
+          if (!next.replace) {
+            warn(UNREADABLE_ON_RELOAD);
+            return;
+          }
+          listRef.current = next.list;
+          setList(next.list);
+        },
+        reloadTheme: () => {
+          const choice = readStoredTheme();
+          if (choice === undefined) return; // 読めないときは今の配色のまま
+          setThemeChoice(choice);
+          applyTheme(choice);
+        },
+      }),
+    [warn],
   );
 
   // 永続化に失敗したら「保存できた」ことにしない。失敗を必ず知らせて、呼び出し側には
@@ -723,14 +716,21 @@ export function HomeApp() {
           <p>
             香水の記録はすべてこの端末の中だけに保存されます。アカウント不要・広告なし。
             大切な記録はときどきバックアップを書き出してください。
-            （サイト改善のため、匿名・cookieless
-            のページ閲覧数のみ計測しています。）
+            {"（サイト改善のため、Cookieを使わない匿名のページ閲覧数のみ計測しています。）"}
           </p>
           {/* 読みものは別の文書として開く(通常の遷移)。閲覧数の計測と配色の適用は
               文書の読み込みで行われる。 */}
           <nav aria-label="読みもの">
             <a className="textlink" href={withBasePath(SPRAY_GUIDE_PATH)}>
-              香水1本は何回使える？ 容量とプッシュ数の使い切り目安
+              <Phrases
+                parts={[
+                  "香水1本は",
+                  "何回使える？ ",
+                  "容量と",
+                  "プッシュ数の",
+                  "使い切り目安",
+                ]}
+              />
             </a>
           </nav>
         </footer>
@@ -801,6 +801,13 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
       >
         <Icon.plus size={18} /> 最初の1本を迎える
       </button>
+      <p className="empty-guide">
+        <a className="textlink" href={withBasePath(SPRAY_GUIDE_PATH)}>
+          <Phrases
+            parts={["香水1本が", "何回使えるかの", "目安を", "見る"]}
+          />
+        </a>
+      </p>
     </section>
   );
 }

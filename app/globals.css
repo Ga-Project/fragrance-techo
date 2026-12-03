@@ -206,7 +206,10 @@ body {
   flex-wrap: wrap;
   gap: 10px 12px;
   padding: 14px 0;
-  background: linear-gradient(var(--paper) 72%, transparent);
+  /* 背景は画面の左右端まで塗る。要素の幅(.app の中)だけを塗ると、ページ背景の
+     淡い光との境目が段差になる。border-image の張り出しは横スクロールを生まない。 */
+  border-image: linear-gradient(var(--paper) 72%, transparent 100%) fill 0 / / 0
+    100vw;
   backdrop-filter: blur(4px);
 }
 .brand {
@@ -1304,6 +1307,23 @@ body {
   text-underline-offset: 3px;
 }
 
+/* ---- 日本語の折り返し --------------------------------------------------- */
+.article,
+.foot,
+.empty {
+  line-break: strict;
+  text-wrap: pretty;
+}
+/* components/Phrases.tsx。<wbr> の位置(と約物の後)でだけ折り返す。 */
+.phrases {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.empty-guide {
+  margin-top: 10px;
+  font-size: 0.86rem;
+}
+
 /* ---- 読みもの ----------------------------------------------------------- */
 .guide {
   max-width: 760px;
@@ -1331,6 +1351,7 @@ body {
 }
 .crumbs li + li::before {
   content: "/";
+  content: "/" / ""; /* 区切りは読み上げない(未対応のブラウザは上の指定) */
   margin: 0 10px;
 }
 /* 本文へスキップの移動先。枠で本文全体を囲まない。 */
@@ -1353,7 +1374,6 @@ body {
   font-size: clamp(1.5rem, 5.4vw, 2.2rem);
   font-weight: 600;
   line-height: 1.35;
-  word-break: auto-phrase;
 }
 .article h2 {
   font-size: 1.12rem;
@@ -1362,7 +1382,6 @@ body {
   line-height: 1.45;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
-  word-break: auto-phrase;
 }
 .article-lead {
   padding: 18px;
@@ -1390,8 +1409,13 @@ body {
   font-weight: 700;
   text-align: center;
 }
-/* 5列を 320px にも収める。横スクロールにせず、列幅を固定して文字と余白を詰める。
-   値(「約23か月」「1000回」)は途中で割らない。見出しは <wbr> の位置でだけ折り返す。 */
+/* 早見表。文字の大きさは rem だけで決める(利用者の文字拡大を打ち消さない)。
+   5列が文字の大きさに対して収まらない幅では、下のコンテナクエリで行ごとの組みにする。
+   条件の em は .table-box の文字サイズ(= 表と同じ)が基準。 */
+.table-box {
+  container-type: inline-size;
+  font-size: 0.8rem;
+}
 .guide-table {
   width: 100%;
   table-layout: fixed;
@@ -1400,13 +1424,12 @@ body {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
-  font-size: clamp(0.72rem, 3.4vw, 0.94rem);
   font-variant-numeric: tabular-nums;
 }
 .guide-table caption {
   text-align: left;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 1.08em;
   padding: 0 0 8px;
 }
 .guide-table th,
@@ -1428,14 +1451,64 @@ body {
 }
 .guide-table thead th {
   color: var(--ink-2);
+  font-size: 0.84em; /* 320px で「Nプッシュ」の見出しどうしが詰まらない大きさ */
   font-weight: 700;
   border-bottom: 1px solid var(--line);
-  white-space: normal;
-  word-break: keep-all;
 }
 .guide-table tbody tr + tr > * {
   border-top: 1px solid var(--line-2);
 }
+@container (max-width: 21.5em) {
+  .guide-table,
+  .guide-table caption,
+  .guide-table tbody,
+  .guide-table tbody th {
+    display: block;
+  }
+  /* 列見出しは各値の上に出す(data-label)。読み上げ用の見出し行は残す。 */
+  .guide-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .guide-table caption {
+    padding: 10px 10px 8px;
+  }
+  .guide-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr));
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .guide-table tbody th:first-child {
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 0;
+  }
+  .guide-table tbody th,
+  .guide-table tbody td,
+  .guide-table tbody td:last-child {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .guide-table tbody tr + tr > * {
+    border-top: 0;
+  }
+  .guide-table td::before {
+    content: attr(data-label);
+    content: attr(data-label) / ""; /* 列見出しと二重に読み上げない */
+    display: block;
+    color: var(--ink-2);
+    font-size: 0.85em;
+  }
+}
+
 .table-note {
   color: var(--ink-2);
   font-size: 0.86rem;

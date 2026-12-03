@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { withBasePath } from "../lib/basePath";
 import { HOME_DESCRIPTION, HOME_TITLE } from "../lib/site";
+import { THEME_INIT } from "../lib/theme";
 import "./globals.css";
 
 // canonical・OGP・twitter card はここに置かない(404 にも継承される)。
@@ -28,13 +29,6 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
 };
-
-// 保存済みテーマを描画前に適用して初期フラッシュを避ける。全ページ共通。
-// 「戻る」で復元されたページ(bfcache)と、開いたままの読みものページは、あとから
-// 変わった選択を描き直さないと追随できないため、pageshow と storage でも適用する。
-// 選択が無いときは data-theme を外し、OS の設定に委ねる(理由は
-// components/HomeApp.tsx の applyTheme のコメント参照)。保存はしない。
-const THEME_INIT = `(function(){function a(){try{var t=localStorage.getItem("fragrance-techo:theme"),r=document.documentElement;if(t==="light"||t==="dark"){r.setAttribute("data-theme",t);}else{r.removeAttribute("data-theme");}}catch(e){}}a();addEventListener("pageshow",function(e){if(e.persisted)a();});addEventListener("storage",function(e){if(e.key===null||e.key==="fragrance-techo:theme")a();});})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -3,7 +3,9 @@
 // 本文の数値は lib/sprayGuide.ts(= アプリ本体の予測と同じ定義)から作る。
 // 計算結果を本文へ直接書かないこと。1プッシュの量や丸め方を変えても追随させる。
 
+import { GuideTable } from "../../../components/GuideTable";
 import { JsonLd } from "../../../components/JsonLd";
+import { Phrases } from "../../../components/Phrases";
 import { APP_ROOT } from "../../../lib/basePath";
 import {
   DAYS_PER_MONTH,
@@ -30,7 +32,15 @@ import {
 } from "../../../lib/sprayGuide";
 import { ML_PER_SPRAY } from "../../../lib/suggest";
 
-const HEADLINE = "香水1本は何回使える？ 容量とプッシュ数からの使い切り目安";
+/** 見出し(文節の区切り)。 */
+const HEADLINE_PARTS = [
+  "香水1本は",
+  "何回使える？ ",
+  "容量と",
+  "プッシュ数からの",
+  "使い切り目安",
+];
+const HEADLINE = HEADLINE_PARTS.join("");
 const DESCRIPTION = `香水の容量と1回のプッシュ数から、使える回数と使い切りまでの期間を早見表で確認できます。1プッシュ${ML_PER_SPRAY}mlを目安にした計算です。`;
 const PAGE_URL = siteUrl(SPRAY_GUIDE_PATH);
 
@@ -100,123 +110,142 @@ export default function SprayCountGuide() {
 
         <main id="main" tabIndex={-1}>
           <article className="article">
-            <h1 className="article-title">{HEADLINE}</h1>
+            <h1 className="article-title">
+              <Phrases parts={HEADLINE_PARTS} />
+            </h1>
             <p className="article-lead">
-              たとえば{ex.volumeMl}mlのボトルを1回{ex.spraysPerUse}
-              プッシュで使うと、約<strong>{exUses}回</strong>
-              。週{ex.usesPerWeek}回のペースなら、使い切りまでは約
-              <strong>{exDays}日</strong>（
-              {periodLabel(ex.volumeMl, ex.spraysPerUse, ex.usesPerWeek)}
-              ）の計算です。
+              <Phrases
+                parts={[
+                  "たとえば",
+                  `${ex.volumeMl}mlの`,
+                  "ボトルを",
+                  `1回${ex.spraysPerUse}プッシュで`,
+                  "使うと、",
+                  <strong key="uses">約{exUses}回。</strong>,
+                  `週${ex.usesPerWeek}回の`,
+                  "ペースなら、",
+                  "使い切りまでは",
+                  <strong key="days">約{exDays}日</strong>,
+                  `（約${periodLabel(ex.volumeMl, ex.spraysPerUse, ex.usesPerWeek)}）の`,
+                  "計算です。",
+                ]}
+              />
             </p>
 
             <section aria-labelledby="premise">
-              <h2 id="premise">計算の前提</h2>
+              <h2 id="premise">
+                <Phrases parts={["計算の", "前提"]} />
+              </h2>
               <p className="formula">
-                使える回数 = 容量(ml) ÷ ({ML_PER_SPRAY}ml × 1回のプッシュ数)
+                <Phrases
+                  parts={[
+                    "使える回数 = ",
+                    "容量(ml) ÷ ",
+                    `(${ML_PER_SPRAY}ml × `,
+                    "1回の",
+                    "プッシュ数)",
+                  ]}
+                />
               </p>
               <p>
-                1プッシュで出る量は、製品や噴霧器（アトマイザー）によって違います。
+                1プッシュで出る量は、製品やスプレー部分によって違います。
                 {`このページの${ML_PER_SPRAY}mlは、フレグランス手帖が使い切り予測の目安として使っている値で、すべての香水に当てはまる数値ではありません。`}
                 実際の回数や期間は、この表と差が出ます。
               </p>
             </section>
 
             <section aria-labelledby="uses">
-              <h2 id="uses">早見表：1本で使える回数</h2>
-              <table className="guide-table">
-                <caption>
-                  容量と1回のプッシュ数ごとの回数（満量から）
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">容量</th>
-                    {GUIDE_SPRAYS_PER_USE.map((s) => (
-                      <th key={s} scope="col">
-                        1回{s}
-                        <wbr />
-                        プッシュ
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {GUIDE_VOLUMES_ML.map((v) => (
-                    <tr key={v}>
-                      <th scope="row">{v}ml</th>
-                      {GUIDE_SPRAYS_PER_USE.map((s) => (
-                        <td key={s}>{usesPerBottle(v, s)}回</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <h2 id="uses">
+                <Phrases parts={["早見表：", "1本で", "使える回数"]} />
+              </h2>
+              <GuideTable
+                caption={
+                  <Phrases
+                    parts={[
+                      "1本で",
+                      "使える回数",
+                      "（満量から。",
+                      "列は",
+                      "1回の",
+                      "プッシュ数）",
+                    ]}
+                  />
+                }
+                rowTitle="容量"
+                columns={GUIDE_SPRAYS_PER_USE.map((s) => `${s}プッシュ`)}
+                rows={GUIDE_VOLUMES_ML.map((v) => ({
+                  head: `${v}ml`,
+                  cells: GUIDE_SPRAYS_PER_USE.map(
+                    (s) => `${usesPerBottle(v, s)}回`,
+                  ),
+                }))}
+              />
               <p className="table-note">
-                総プッシュ数の目安：
-                {GUIDE_VOLUMES_ML.map(
-                  (v) => `${v}mlは約${totalSprays(v)}プッシュ`,
-                ).join("、")}
-                。
+                <Phrases
+                  parts={[
+                    "総プッシュ数の",
+                    "目安：",
+                    ...GUIDE_VOLUMES_ML.flatMap((v, i) => [
+                      `${v}mlは`,
+                      `約${totalSprays(v)}プッシュ${i === GUIDE_VOLUMES_ML.length - 1 ? "。" : "、"}`,
+                    ]),
+                  ]}
+                />
               </p>
             </section>
 
             <section aria-labelledby="period">
-              <h2 id="period">使う頻度で見る、使い切りまでの期間</h2>
+              <h2 id="period">
+                <Phrases
+                  parts={["週の使用回数で", "見る、", "使い切り", "までの期間"]}
+                />
+              </h2>
               <p>
-                1回のプッシュ数ごとに、週に使う回数と容量から期間を並べています。満量から同じペースで使い続けた場合の計算で、その期間の品質を示すものではありません。
+                1回のプッシュ数ごとに、週の使用回数と容量から期間を並べています。満量から同じペースで使い続けた場合の計算です。表の年数は使う量からの計算です。その間ずっと香りが変わらないという意味ではありません。
               </p>
               {GUIDE_SPRAYS_PER_USE.map((s) => (
-                <table key={s} className="guide-table">
-                  <caption>1回{s}プッシュの場合</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">容量</th>
-                      {GUIDE_USES_PER_WEEK.map((w) => (
-                        <th key={w} scope="col">
-                          週{w}回
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {GUIDE_VOLUMES_ML.map((v) => (
-                      <tr key={v}>
-                        <th scope="row">{v}ml</th>
-                        {GUIDE_USES_PER_WEEK.map((w) => (
-                          <td key={w}>{periodLabel(v, s, w)}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <GuideTable
+                  key={s}
+                  caption={
+                    <Phrases
+                      parts={[`1回${s}プッシュの場合`, "（期間は", "およそ）"]}
+                    />
+                  }
+                  rowTitle="容量"
+                  columns={GUIDE_USES_PER_WEEK.map((w) => `週${w}回`)}
+                  rows={GUIDE_VOLUMES_ML.map((v) => ({
+                    head: `${v}ml`,
+                    cells: GUIDE_USES_PER_WEEK.map((w) => periodLabel(v, s, w)),
+                  }))}
+                />
               ))}
             </section>
 
             <section aria-labelledby="rounding">
-              <h2 id="rounding">端数の丸め方</h2>
+              <h2 id="rounding">
+                <Phrases parts={["端数の", "丸め方"]} />
+              </h2>
               <ul>
                 <li>
                   総プッシュ数と使える回数は、小数点以下を切り捨てます（1回分に満たない残りは数えません）。
                 </li>
                 <li>
                   日数は「容量 ÷
-                  1日あたりの平均使用量（週の回数 × プッシュ数 × {ML_PER_SPRAY}ml
-                  ÷ 7日）」を四捨五入します。回数の切り捨て前の全量で計算するため、回数から数え直した日数とは少しずれることがあります。
+                  1日あたりの平均使用量（週の使用回数 × プッシュ数 ×{" "}
+                  {ML_PER_SPRAY}ml ÷ 7日）」を四捨五入します。回数の切り捨て前の全量で計算するため、回数から数え直した日数とは少しずれることがあります。
                 </li>
                 <li>
-                  期間は、{DAY_LABEL_LIMIT}日未満は日数で表します。
-                  {DAY_LABEL_LIMIT}日以上は{DAYS_PER_MONTH}
-                  日を1か月として四捨五入し、{MONTH_LABEL_LIMIT}
-                  か月以上になる場合は、その月数を{MONTHS_PER_YEAR}
-                  か月＝1年として四捨五入します。
+                  {`表の期間は、${DAY_LABEL_LIMIT}日未満は日数で表します。${DAY_LABEL_LIMIT}日以上は${DAYS_PER_MONTH}日を1か月として四捨五入し、${MONTHS_PER_YEAR}か月以上は月数を${MONTHS_PER_YEAR}で割って年にし、小数第1位まで四捨五入します。アプリの画面は${MONTH_LABEL_LIMIT}か月未満を月で表すため、書き方が違うことがあります。`}
                 </li>
               </ul>
             </section>
 
             <section aria-labelledby="own" className="guide-cta">
-              <h2 id="own">自分のボトルで確かめる</h2>
+              <h2 id="own">
+                <Phrases parts={["自分の", "ボトルで", "確かめる"]} />
+              </h2>
               <p>
-                フレグランス手帖では、ボトルごとに容量・残量・プッシュ数・使う頻度を入れると、使い切りの予測日が表示されます。使った記録が付くと、記録をもとに計算し直します。無料・広告なしで、香水の記録は端末の中に保存されます。
+                フレグランス手帖では、ボトルごとに容量・残量・1回のプッシュ数・週の使用回数を入れると、使い切りの予測日が表示されます。使った記録が付くと、記録をもとに計算し直します。記録が少ないうちは、入力した週の使用回数から出した日数と大きく変わることがあります。無料・広告なしで、香水の記録は端末の中に保存されます。
               </p>
               <a className="btn btn--primary btn--lg" href={APP_ROOT}>
                 手帖をひらく
@@ -228,7 +257,7 @@ export default function SprayCountGuide() {
         <footer className="foot">
           <p>
             香水の記録はすべてこの端末の中だけに保存されます。アカウント不要・広告なし。
-            {"（サイト改善のため、匿名・cookielessのページ閲覧数のみ計測しています。）"}
+            {"（サイト改善のため、Cookieを使わない匿名のページ閲覧数のみ計測しています。）"}
           </p>
           <a className="textlink" href={APP_ROOT}>
             トップへ戻る

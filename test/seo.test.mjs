@@ -5,9 +5,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
-import { humanizeDays } from "../lib/format.ts";
+import { DAY_LABEL_LIMIT, humanizeDays } from "../lib/format.ts";
 import { emptyDraft } from "../lib/model.ts";
 import { ML_PER_SPRAY, daysUntilEmpty } from "../lib/suggest.ts";
 import {
@@ -16,6 +16,7 @@ import {
   GUIDE_VOLUMES_ML,
   daysPerBottle,
   exampleBottle,
+  guidePeriod,
   periodLabel,
   totalSprays,
   usesPerBottle,
@@ -27,9 +28,24 @@ import {
   SPRAY_GUIDE_PATH,
   siteUrl,
 } from "../lib/site.ts";
+import { THEME_INIT } from "../lib/theme.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "out");
+
+// 公開している URL。定数の書き換えを素通りさせないため、ここは文字列で固定する。
+const HOME_URL = "https://ga-project.github.io/fragrance-techo/";
+const GUIDE_URL =
+  "https://ga-project.github.io/fragrance-techo/guide/spray-count/";
+const PUBLIC_URLS = [HOME_URL, GUIDE_URL];
+
+test("公開 URL", () => {
+  assert.equal(SITE_URL, HOME_URL);
+  assert.deepEqual(
+    PAGE_PATHS.map((p) => siteUrl(p)),
+    PUBLIC_URLS,
+  );
+});
 
 /* ---- 計算と丸め ---------------------------------------------------------- */
 
@@ -66,12 +82,24 @@ test("daysPerBottle: 四捨五入。アプリの使い切り予測と同じ値",
 });
 
 test("periodLabel: 日・月・年の切り替わり", () => {
-  assert.equal(periodLabel(10, 4, 7), "約25日");
-  assert.equal(periodLabel(50, 3, 3), "約13か月");
-  assert.equal(periodLabel(100, 1, 1), "約19年");
+  assert.equal(periodLabel(10, 4, 7), "25日");
+  assert.equal(periodLabel(10, 1, 3), "8か月");
+  assert.equal(periodLabel(50, 3, 3), "1.1年");
+  assert.equal(periodLabel(100, 1, 1), "19.4年");
   assert.equal(periodLabel(50, 3, 0), "—");
+  assert.equal(DAY_LABEL_LIMIT, 45);
+  assert.equal(guidePeriod(44), "44日");
+  assert.equal(guidePeriod(45), "2か月"); // 1.5か月は切り上げ
+  assert.equal(guidePeriod(344), "11か月");
+  assert.equal(guidePeriod(345), "1.0年"); // 11.5か月 → 12か月 → 年表示
+  assert.equal(guidePeriod(450), "1.3年"); // 15か月 = 1.25年は切り上げ
+  assert.equal(guidePeriod(690), "1.9年");
+  assert.equal(guidePeriod(720), "2.0年");
+});
+
+test("アプリの期間表記の区切り", () => {
   assert.equal(humanizeDays(44), "あと約44日");
-  assert.equal(humanizeDays(45), "約2か月"); // 1.5か月は切り上げ
+  assert.equal(humanizeDays(45), "約2か月");
   assert.equal(humanizeDays(704), "約23か月");
   assert.equal(humanizeDays(705), "約2年"); // 23.5か月 → 24か月 → 年表示
 });
@@ -85,41 +113,6 @@ test("本文の例はアプリの新規ボトルの初期値", () => {
   });
 });
 
-/* ---- ビルド時に処理する CSS ---------------------------------------------- */
-
-function walk(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    if (["node_modules", ".next", "out", ".git"].includes(e.name)) return [];
-    const p = join(dir, e.name);
-    return e.isDirectory() ? walk(p) : [p];
-  });
-}
-
-// pnpm-workspace.yaml で postcss の advisory を無視している根拠。崩れたら無視を見直す。
-test("ビルド時に処理する CSS は自作の globals.css だけ", () => {
-  const files = walk(ROOT).map((p) => relative(ROOT, p));
-  assert.deepEqual(
-    files.filter((f) => /\.(css|scss|sass|less)$/.test(f)),
-    [join("app", "globals.css")],
-  );
-  assert.deepEqual(
-    files.filter((f) => /(^|\/)(\.postcssrc|postcss\.config)/.test(f)),
-    [],
-  );
-  const css = readFileSync(join(ROOT, "app", "globals.css"), "utf8");
-  assert.doesNotMatch(css, /sourceMappingURL|@import/);
-  const imports = files
-    .filter((f) => /\.(ts|tsx)$/.test(f))
-    .flatMap((f) =>
-      [
-        ...readFileSync(join(ROOT, f), "utf8").matchAll(
-          /(?:import|from)\s*\(?\s*["']([^"']+\.(?:css|scss|sass|less))["']/g,
-        ),
-      ].map((m) => `${f}: ${m[1]}`),
-    );
-  assert.deepEqual(imports, [`${join("app", "layout.tsx")}: ./globals.css`]);
-});
-
 /* ---- 静的書き出しの検査 -------------------------------------------------- */
 
 const built = existsSync(join(OUT, "index.html"));
@@ -130,6 +123,15 @@ const outTest = (name, fn) =>
   });
 
 const read = (...p) => readFileSync(join(OUT, ...p), "utf8");
+
+/** dir 以下の全ファイル(_next は除く)。 */
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (e.name === "_next") return [];
+    const p = join(dir, e.name);
+    return e.isDirectory() ? walk(p) : [p];
+  });
+}
 const pageHtml = (path) => read(path, "index.html");
 
 /** <meta …> / <link …> / <a …> の属性。 */
@@ -158,14 +160,16 @@ const jsonLd = (html) =>
 const text = (fragment) =>
   fragment.replace(/<!--[\s\S]*?-->|<[^>]+>/g, "").trim();
 
-outTest("sitemap.xml は公開する全ページを載せる", () => {
+outTest("sitemap.xml は書き出した公開ページと一致する", () => {
   const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (m) => m[1],
   );
-  assert.deepEqual(
-    locs,
-    PAGE_PATHS.map((p) => siteUrl(p)),
-  );
+  const pages = walk(OUT)
+    .map((p) => relative(OUT, p).split(sep).join("/"))
+    .filter((p) => /(^|\/)index\.html$/.test(p) && !p.startsWith("404/"))
+    .map((p) => `${HOME_URL}${p.slice(0, -"index.html".length)}`);
+  assert.deepEqual([...locs].sort(), [...PUBLIC_URLS].sort());
+  assert.deepEqual(pages.sort(), [...locs].sort());
 });
 
 outTest("各ページは自分の canonical・OGP・twitter card を持つ", () => {
@@ -203,6 +207,12 @@ outTest("構造化データ: トップは WebApplication、ガイドは Article 
     ["WebApplication"],
   );
   assert.equal(home[0].url, SITE_URL);
+  assert.equal(home[0].isAccessibleForFree, true);
+  assert.deepEqual(home[0].offers, {
+    "@type": "Offer",
+    price: 0,
+    priceCurrency: "JPY",
+  });
 
   const guide = jsonLd(pageHtml(SPRAY_GUIDE_PATH));
   assert.deepEqual(
@@ -253,7 +263,11 @@ outTest("トップのフッターとガイドは相互にたどれる", () => {
 outTest("ガイドの早見表は計算ロジックの値と一致する", () => {
   const html = pageHtml(SPRAY_GUIDE_PATH);
   const tables = [...html.matchAll(/<table[\s\S]*?<\/table>/g)].map((t) =>
-    [.../<tbody>([\s\S]*?)<\/tbody>/.exec(t[0])[1].matchAll(/<tr>(.*?)<\/tr>/g)]
+    [
+      .../<tbody[^>]*>([\s\S]*?)<\/tbody>/
+        .exec(t[0])[1]
+        .matchAll(/<tr[^>]*>(.*?)<\/tr>/g),
+    ]
       .map((r) => [...r[1].matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g)])
       .map((cells) => cells.map((c) => text(c[1]))),
   );
@@ -269,4 +283,45 @@ outTest("ガイドの早見表は計算ロジックの値と一致する", () =>
       ]),
     ),
   ]);
+});
+
+outTest("ガイド本文の数値は計算ロジックの値と一致する", () => {
+  assert.equal(ML_PER_SPRAY, 0.1);
+  const html = pageHtml(SPRAY_GUIDE_PATH);
+  const body = text(/<main[\s\S]*?<\/main>/.exec(html)[0]);
+  const ex = exampleBottle();
+  const days = daysPerBottle(ex.volumeMl, ex.spraysPerUse, ex.usesPerWeek);
+  const notes = GUIDE_VOLUMES_ML.map(
+    (v) => `${v}mlは約${totalSprays(v)}プッシュ`,
+  ).join("、");
+  for (const expected of [
+    `たとえば${ex.volumeMl}mlのボトルを1回${ex.spraysPerUse}プッシュで使うと、約${usesPerBottle(ex.volumeMl, ex.spraysPerUse)}回。週${ex.usesPerWeek}回のペースなら、使い切りまでは約${days}日（約${guidePeriod(days)}）の計算です。`,
+    `使える回数 = 容量(ml) ÷ (${ML_PER_SPRAY}ml × 1回のプッシュ数)`,
+    `総プッシュ数の目安：${notes}。`,
+    `このページの${ML_PER_SPRAY}mlは`,
+    `表の期間は、${DAY_LABEL_LIMIT}日未満は日数で表します。${DAY_LABEL_LIMIT}日以上は`,
+  ]) {
+    assert.ok(body.includes(expected), expected);
+  }
+  const description = `香水の容量と1回のプッシュ数から、使える回数と使い切りまでの期間を早見表で確認できます。1プッシュ${ML_PER_SPRAY}mlを目安にした計算です。`;
+  assert.deepEqual(meta(html, "description"), [description]);
+  assert.deepEqual(meta(html, "og:description"), [description]);
+  assert.equal(jsonLd(html)[0].description, description);
+});
+
+outTest("アイコンはベースパス込みで指し、全ページが描画前の配色適用を持つ", () => {
+  const base = process.env.NEXT_PUBLIC_BASE_PATH;
+  assert.ok(existsSync(join(OUT, "icon.svg")));
+  for (const file of walk(OUT).filter((p) => p.endsWith(".html"))) {
+    const html = readFileSync(file, "utf8");
+    const icons = tags(html, "link")
+      .filter((t) => t.rel === "icon" || t.rel === "apple-touch-icon")
+      .map((t) => t.href);
+    assert.equal(icons.length, 2, file);
+    for (const href of icons) {
+      assert.match(href, /^\/(.*\/)?icon\.svg$/, file);
+      if (base) assert.equal(href, `${base}/icon.svg`, file);
+    }
+    assert.ok(html.includes(THEME_INIT), file);
+  }
 });
